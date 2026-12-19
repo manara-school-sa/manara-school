@@ -45,6 +45,7 @@ const TYPES={initiative:["المبادرات","مبادرة","💡"],talent:["ا
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),app=$("#app");
 let session=null,school={},items=[],honorees=[];
+  let starCounts={},myStars=new Set(),starBusy=new Set();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const url=p=>sb.storage.from("photos").getPublicUrl(p).data.publicUrl;
 const toast=m=>{const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2500)};
@@ -220,6 +221,30 @@ else if(h=="honorees-admin")v=views.honoreesAdmin();
   };
 }
 }
-(async()=>{try{session=(await sb.auth.getSession()).data.session;await load()}catch(e){app.innerHTML='<p class="err" style="padding:20px">تعذر الاتصال بقاعدة البيانات. راجعي إعداد SUPABASE_URL و SUPABASE_KEY.</p>';return}
- sb.auth.onAuthStateChange((_,s)=>{session=s});addEventListener("hashchange",route);route()})();
+(async()=>{
+  try{
+    session=(await sb.auth.getSession()).data.session;
+
+    if(!session){
+      const {data,error}=await sb.auth.signInAnonymously();
+      if(error)throw error;
+      session=data.session;
+    }
+
+    await load();
+    await loadStars();
+
+  }catch(e){
+    console.error(e);
+    app.innerHTML='<p class="err" style="padding:20px">تعذر الاتصال بقاعدة البيانات.</p>';
+    return;
+  }
+
+  sb.auth.onAuthStateChange((_,s)=>{
+    session=s;
+  });
+
+  addEventListener("hashchange",route);
+  route();
+})();
 </script></body></html>

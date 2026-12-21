@@ -65,10 +65,30 @@ async function load(){
     .order("rank",{ascending:true});
 
   if(c.error)throw c.error;
+  
   honorees=c.data||[];
 }
 
+async function loadStars(){
+  const {data,error}=await sb.rpc("get_project_star_counts");
+  if(error)throw error;
+
+  starCounts={};
+  (data||[]).forEach(r=>{
+    starCounts[r.project_id]=Number(r.total_stars);
+  });
+
+  if(session){
+    const {data:mine,error:mineError}=await sb.rpc("get_my_project_stars");
+    if(mineError)throw mineError;
+    myStars=new Set((mine||[]).map(r=>r.project_id));
+  }else{
+    myStars=new Set();
+  }
+}
+
 function card(i){
+
   const im=i.images?.[0];
   const voted=myStars.has(i.id);
   const count=starCounts[i.id]||0;
